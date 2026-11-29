@@ -1,0 +1,35 @@
+name: Lab 6 - SAST (Bandit)
+
+on:
+  push:
+    branches: [sast-lab6-2026]
+  pull_request:
+    branches: [sast-lab6-2026]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    name: Scan Python source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Bandit
+        run: pip install -r sast_demo/requirements.txt
+      - name: Scan for security vulnerabilities
+        run: bandit -r sast_demo/user_repository.py -f json -o bandit-report.json --exit-zero
+      - name: Upload JSON report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-report
+          path: bandit-report.json
+      - name: Enforce Quality Gate
+        run: python sast_demo/quality_gate.py
